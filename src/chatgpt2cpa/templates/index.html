@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OpenAI / Codex JSON 导出</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <div class="topbar">
+      <div>
+        <h1>OpenAI / Codex JSON 导出</h1>
+        <div class="sub sub-line">
+          <span>支持 session -> CPA 与 session -> sub2api</span>
+          <a class="session-link" href="{{ session_url }}" target="_blank" rel="noopener">{{ session_url }}</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">输入</div>
+          <div class="panel-actions">
+            <button id="clearBtn" type="button">清空</button>
+            <button id="generateCpaBtn" class="generate-btn generate-btn-cpa" type="submit" form="convertForm" data-export-format="cpa">生成下载（CPA）</button>
+            <button id="generateSub2apiBtn" class="generate-btn generate-btn-sub2api" type="submit" form="convertForm" data-export-format="sub2api">生成下载（sub2api）</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <form id="convertForm">
+            <label for="rawJson">OpenAI / Codex JSON</label>
+            <textarea id="rawJson" spellcheck="false" placeholder="粘贴完整 JSON"></textarea>
+            <div class="row">
+              <div>
+                <label for="fileName">文件名</label>
+                <input id="fileName" type="text" placeholder="可留空自动生成">
+                <div class="hint">留空时 CPA 会自动生成 `codex-&lt;email&gt;-&lt;plan_type&gt;-cpa.json`，sub2api 会自动生成 `codex-&lt;email&gt;-&lt;plan_type&gt;-sub2api.json`；手动输入时会自动补上 -cpa 或 -sub2api。</div>
+                <div class="hint">如果浏览器拦截自动下载，可在结果标题右侧再次点击“下载 JSON”。</div>
+              </div>
+            </div>
+          </form>
+          <div id="errorBox" class="error hidden"></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">结果</div>
+          <div class="panel-actions result-panel-actions" id="resultPanelActions">
+            <span id="statusPill" class="pill">未生成</span>
+            <button class="result-action-btn result-action-primary" id="downloadBtn" type="button" disabled aria-disabled="true">下载 JSON</button>
+            <button class="result-action-btn result-action-secondary" id="copyNameBtn" type="button" disabled aria-disabled="true">复制文件名</button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div id="emptyResult" class="empty">生成后可下载 CPA 或 sub2api JSON 文件。</div>
+          <div id="resultBox" class="hidden">
+            <div class="summary" id="summary"></div>
+            <div class="warnings" id="warnings"></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
