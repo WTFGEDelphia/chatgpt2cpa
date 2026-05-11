@@ -54,4 +54,4 @@ addopts = "-q"
 where = ["src"]
 
 [tool.setuptools.package-data]
-chatgpt2cpa = ["templates/*.html", "static/*.css", "static/*.js"]
+chatgpt2cpa = ["templates/*.html", "static/*.css", "static/*.js", "static/*.ico"]

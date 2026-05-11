@@ -18,6 +18,8 @@ def get_path_value(source: dict[str, Any], *paths: str) -> str:
                 found = False
                 break
         if found and current is not None:
+            if not isinstance(current, (str, int, float, bool)):
+                continue
             value = str(current).strip()
             if value:
                 return value
@@ -129,11 +131,33 @@ def normalize_auth_filename(filename: str, auth_data: dict[str, Any]) -> str:
     return f"{stem}.json"
 
 
+def normalize_cockpit_filename(filename: str, auth_data: dict[str, Any]) -> str:
+    name = str(filename or "").strip().split("/")[-1].split("\\")[-1]
+    if not name:
+        email = safe_filename_part(str(auth_data.get("email", "")), "unknown")
+        plan_type = safe_filename_part(str(auth_data.get("plan_type", "")), "unknown")
+        return f"codex-{email}-{plan_type}-cockpit.json"
+    stem = re.sub(r"[^A-Za-z0-9@._+-]", "-", name.rsplit(".", 1)[0]).strip("._-")
+    if not stem:
+        raise ValueError("invalid cockpit filename")
+    if not stem.lower().endswith("-cockpit"):
+        stem = f"{stem}-cockpit"
+    return f"{stem}.json"
+
+
 def extract_session_fields(source: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(source, dict):
         raise ValueError("auth json must be an object")
 
-    access_token = get_path_value(source, "access_token", "accessToken", "token.access_token", "token.accessToken")
+    access_token = get_path_value(
+        source,
+        "access_token",
+        "accessToken",
+        "token.access_token",
+        "token.accessToken",
+        "credentials.access_token",
+        "credentials.accessToken",
+    )
     if not access_token:
         raise ValueError("missing access_token/accessToken")
 
@@ -197,6 +221,15 @@ def extract_session_fields(source: dict[str, Any]) -> dict[str, Any]:
         "source_last_refresh": get_path_value(source, "last_refresh"),
         "source_id_token_synthetic": bool(source.get("id_token_synthetic")),
         "source_account_plan": source_account_plan,
+        "account_note": get_path_value(
+            source,
+            "account_note",
+            "accountInfo",
+            "account_info",
+            "note",
+            "notes",
+            "remark",
+        ),
     }
 
 
@@ -239,6 +272,8 @@ def build_export_warnings(fields: dict[str, Any], auth_data: dict[str, Any], exp
     if not fields["refresh_token"]:
         if export_format == "sub2api":
             warnings.append("缺少 refresh_token，sub2api 导入后 access_token 过期时可能无法续期。")
+        elif export_format == "cockpit":
+            warnings.append("缺少 refresh_token，access_token 过期后 Cockpit 不能自动刷新。")
         else:
             warnings.append("缺少 refresh_token，access_token 过期后 CPA 不能自动刷新。")
     if auth_data.get("id_token_synthetic"):
@@ -268,3 +303,25 @@ def build_codex_auth_json(source: dict[str, Any], requested_filename: str) -> Co
 
     filename = normalize_auth_filename(requested_filename, auth_data)
     return ConversionResult(filename=filename, auth_data=auth_data, warnings=warnings)
+
+
+def build_cockpit_auth_json(source: dict[str, Any], requested_filename: str) -> ConversionResult:
+    fields = extract_session_fields(source)
+    cpa_data = build_auth_data_from_fields(fields)
+    auth_data: dict[str, Any] = {
+        "type": "codex",
+        "id_token": cpa_data["id_token"],
+        "access_token": cpa_data["access_token"],
+        "refresh_token": cpa_data["refresh_token"],
+        "account_id": cpa_data["account_id"],
+        "last_refresh": cpa_data["last_refresh"],
+        "email": cpa_data["email"],
+        "expired": cpa_data["expired"],
+        "account_note": fields["account_note"],
+    }
+    warnings = build_export_warnings(fields, cpa_data, export_format="cockpit")
+    return ConversionResult(
+        filename=normalize_cockpit_filename(requested_filename, cpa_data),
+        auth_data=auth_data,
+        warnings=warnings,
+    )

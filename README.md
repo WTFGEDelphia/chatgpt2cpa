@@ -11,12 +11,15 @@
 ## 能做什么
 
 - 粘贴 ChatGPT / Codex session JSON
+- 选择一个或多个本地 JSON 文件，并在本机浏览器中读取后提交给本地服务
+- 自动从数组或嵌套对象中识别多个包含 `access_token` 的 session
 - 自动提取 `access_token`、`refresh_token`、`id_token`、`account_id`、`plan_type`
-- 在缺少真实 `id_token` 时自动合成 CPA 占位 token
+- 在缺少真实 `id_token` 时自动合成 CPA/Cockpit 可解析的占位 token
 - 直接导出兼容 CPA 的 `auth.json`
 - 直接导出兼容 sub2api 的 `sub2api-data`
-- 在 sub2api 导出里，自动把当前项目生成的 CPA auth JSON 原样放进 `accounts[0].credentials`
-- 在页面里显示摘要、告警，并自动触发下载
+- 直接导出兼容 Cockpit 的 Codex 账号 JSON
+- 在 sub2api 导出里，自动把当前项目生成的 CPA auth JSON 放进 `accounts[].credentials`
+- 在页面里显示摘要、账号预览、告警、输出 JSON，并支持复制完整输出
 
 ## 快速开始
 
@@ -100,13 +103,19 @@ chatgpt2cpa --host 0.0.0.0 --port 8000
 
 ## 页面使用说明
 
-- 点击 `生成下载（CPA）` 会执行 `session -> cpa`
-- 点击 `生成下载（sub2api）` 会执行 `session -> sub2api`
+- 默认选中 `sub2api` 输出，也可以切换到 `CPA` 或 `Cockpit`
+- 点击 `导入 JSON 文件` 可以一次读取一个或多个 `.json` 文件
+- 点击 `加载示例` 只会填入占位 token 示例，不包含真实凭证
+- 点击格式按钮会执行对应转换并生成下载：
+  - `sub2api`: `session -> sub2api-data`
+  - `CPA`: `session -> cpa auth.json`
+  - `Cockpit`: `session -> cockpit codex json`
 - 默认文件名：
   - CPA: `codex-<email>-<plan_type>-cpa.json`
   - sub2api: `codex-<email>-<plan_type>-sub2api.json`
-- 手动输入文件名时，后端会自动补上 `-cpa` 或 `-sub2api`
-- 成功生成后，结果标题右侧的 `下载 JSON` / `复制文件名` 会启用
+  - Cockpit: `codex-<email>-<plan_type>-cockpit.json`
+- 手动输入文件名时，后端会自动补上 `-cpa`、`-sub2api` 或 `-cockpit`
+- 成功生成后，结果标题右侧的 `下载 JSON` / `复制输出` 会启用
 - 如果浏览器拦截自动下载，可以在结果标题右侧再次点击 `下载 JSON`
 
 ## 构建与发布

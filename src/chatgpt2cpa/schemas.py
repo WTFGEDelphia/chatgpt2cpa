@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 class ExportFormat(str, Enum):
     CPA = "cpa"
     SUB2API = "sub2api"
+    COCKPIT = "cockpit"
 
 
 class ConvertRequest(BaseModel):
@@ -18,9 +19,11 @@ class ConvertRequest(BaseModel):
 class ExportResponse(BaseModel):
     export_format: ExportFormat
     filename: str
-    download_data: dict[str, Any]
-    auth_data: dict[str, Any] | None = None
+    download_data: dict[str, Any] | list[dict[str, Any]]
+    auth_data: dict[str, Any] | list[dict[str, Any]] | None = None
     warnings: list[str] = Field(default_factory=list)
+    skipped: list[str] = Field(default_factory=list)
+    account_count: int = 0
 
 
 class ConversionResult(BaseModel):

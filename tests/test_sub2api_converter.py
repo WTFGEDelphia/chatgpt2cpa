@@ -1,6 +1,8 @@
 from chatgpt2cpa.converter import build_codex_auth_json
+from chatgpt2cpa.session_collection import SessionRecord
 from chatgpt2cpa.sub2api_converter import (
     build_sub2api_json,
+    build_sub2api_json_from_sessions,
     build_sub2api_payload_from_records,
     normalize_sub2api_filename,
 )
@@ -41,6 +43,38 @@ def test_build_sub2api_json_uses_filename_when_identity_missing() -> None:
     result = build_sub2api_json(source, "manual-batch")
 
     assert result.payload_data["accounts"][0]["name"] == "manual-batch"
+
+
+def test_build_sub2api_json_from_sessions_builds_multiple_accounts() -> None:
+    first = sample_session_payload(include_id_token=False)
+    second = sample_session_payload(include_id_token=True)
+    second["user"]["email"] = "second@example.com"
+
+    result = build_sub2api_json_from_sessions(
+        [
+            SessionRecord(value=first, source_name="batch.json", path="$[0]"),
+            SessionRecord(value=second, source_name="batch.json", path="$[1]"),
+        ],
+        "batch",
+    )
+
+    accounts = result.payload_data["accounts"]
+    assert result.filename == "batch-sub2api.json"
+    assert len(accounts) == 2
+    assert [account["name"] for account in accounts] == ["demo@example.com", "second@example.com"]
+    assert accounts[0]["credentials"]["email"] == "demo@example.com"
+    assert accounts[1]["credentials"]["email"] == "second@example.com"
+
+
+def test_build_sub2api_json_from_sessions_uses_source_name_for_empty_requested_filename() -> None:
+    payload = sample_session_payload(include_id_token=False)
+
+    result = build_sub2api_json_from_sessions(
+        [SessionRecord(value=payload, source_name="chatgpt-session.json", path="$")],
+        "",
+    )
+
+    assert result.filename == "chatgpt-session-sub2api.json"
 
 
 def test_build_sub2api_payload_from_records_dedupes_email_names() -> None:

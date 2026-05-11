@@ -10,6 +10,7 @@ from .converter import (
     safe_filename_part,
 )
 from .schemas import Sub2ApiConversionResult
+from .session_collection import SessionRecord
 
 
 def iso_now() -> str:
@@ -122,6 +123,34 @@ def build_sub2api_json(source: dict[str, Any], requested_filename: str) -> Sub2A
     )
     return Sub2ApiConversionResult(
         filename=normalize_sub2api_filename(requested_filename, credentials),
+        payload_data=payload_data,
+        warnings=warnings,
+    )
+
+
+def build_sub2api_json_from_sessions(records: list[SessionRecord], requested_filename: str) -> Sub2ApiConversionResult:
+    converted_records: list[tuple[Any, str]] = []
+    warnings: list[str] = []
+
+    for record in records:
+        fields = extract_session_fields(record.value)
+        credentials = build_auth_data_from_fields(fields)
+        converted_records.append((credentials, record.source_name))
+        for warning in build_export_warnings(fields, credentials, export_format="sub2api"):
+            warnings.append(f"{record.source_name} {record.path}: {warning}")
+
+    source_name = records[0].source_name if records else "sub2api_accounts_import"
+    payload_data = build_sub2api_payload_from_records(
+        converted_records,
+        platform="openai",
+        account_type="oauth",
+        concurrency=3,
+        priority=50,
+        name_source="email",
+        name_prefix="acc",
+    )
+    return Sub2ApiConversionResult(
+        filename=normalize_sub2api_filename(requested_filename or source_name),
         payload_data=payload_data,
         warnings=warnings,
     )

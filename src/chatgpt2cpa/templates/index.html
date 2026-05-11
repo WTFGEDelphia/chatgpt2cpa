@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OpenAI / Codex JSON 导出</title>
+  <title>ChatGPT Session Converter - OpenAI / Codex JSON 导出</title>
+  <link rel="icon" href="/favicon.ico">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <main class="shell">
     <div class="topbar">
       <div>
-        <h1>OpenAI / Codex JSON 导出</h1>
+        <h1>ChatGPT Session Converter</h1>
         <div class="sub sub-line">
-          <span>支持 session -> CPA 与 session -> sub2api</span>
+          <span>OpenAI / Codex JSON 导出</span>
+          <span>支持 session -> CPA、session -> sub2api 与 session -> Cockpit</span>
           <a class="session-link" href="{{ session_url }}" target="_blank" rel="noopener">{{ session_url }}</a>
         </div>
       </div>
@@ -22,23 +24,30 @@
       <section class="panel">
         <div class="panel-head">
           <div class="panel-title">输入</div>
-          <div class="panel-actions">
+          <div class="panel-actions input-actions">
             <button id="clearBtn" type="button">清空</button>
-            <button id="generateCpaBtn" class="generate-btn generate-btn-cpa" type="submit" form="convertForm" data-export-format="cpa">生成下载（CPA）</button>
-            <button id="generateSub2apiBtn" class="generate-btn generate-btn-sub2api" type="submit" form="convertForm" data-export-format="sub2api">生成下载（sub2api）</button>
+            <button id="pickFilesBtn" type="button">导入 JSON 文件</button>
+            <button id="loadExampleBtn" type="button">加载示例</button>
           </div>
         </div>
         <div class="panel-body">
           <form id="convertForm">
+            <input id="fileInput" class="hidden" type="file" accept="application/json,.json" multiple>
             <label for="rawJson">OpenAI / Codex JSON</label>
-            <textarea id="rawJson" spellcheck="false" placeholder="粘贴完整 JSON"></textarea>
+            <div class="strong-hint">这段 JSON 包含 accessToken 和 sessionToken，等同敏感登录凭证，不要发给别人。</div>
+            <textarea id="rawJson" spellcheck="false" placeholder="粘贴完整 JSON，或导入一个/多个 .json 文件"></textarea>
             <div class="row">
               <div>
                 <label for="fileName">文件名</label>
                 <input id="fileName" type="text" placeholder="可留空自动生成">
-                <div class="hint">留空时 CPA 会自动生成 `codex-&lt;email&gt;-&lt;plan_type&gt;-cpa.json`，sub2api 会自动生成 `codex-&lt;email&gt;-&lt;plan_type&gt;-sub2api.json`；手动输入时会自动补上 -cpa 或 -sub2api。</div>
-                <div class="hint">如果浏览器拦截自动下载，可在结果标题右侧再次点击“下载 JSON”。</div>
+                <div class="hint">留空时 CPA 会自动生成 `codex-&lt;email&gt;-&lt;plan_type&gt;-cpa.json`，sub2api 会自动生成 `codex-&lt;email&gt;-&lt;plan_type&gt;-sub2api.json`；手动输入时会自动补上 -cpa、-sub2api 或 -cockpit。</div>
+                <div class="hint session-guide">如果浏览器拦截自动下载，可在结果标题右侧再次点击“下载 JSON”。可从 <a class="session-link" href="{{ session_url }}" target="_blank" rel="noopener">session_url</a> 复制 session JSON。</div>
               </div>
+            </div>
+            <div class="format-tabs" role="group" aria-label="选择导出格式">
+              <button id="generateSub2apiBtn" class="format-tab generate-btn generate-btn-sub2api" type="submit" form="convertForm" data-export-format="sub2api" aria-pressed="true">生成下载（sub2api）</button>
+              <button id="generateCpaBtn" class="format-tab generate-btn generate-btn-cpa" type="submit" form="convertForm" data-export-format="cpa" aria-pressed="false">生成下载（CPA）</button>
+              <button id="generateCockpitBtn" class="format-tab generate-btn generate-btn-cockpit" type="submit" form="convertForm" data-export-format="cockpit" aria-pressed="false">生成下载（Cockpit）</button>
             </div>
           </form>
           <div id="errorBox" class="error hidden"></div>
@@ -51,14 +60,34 @@
           <div class="panel-actions result-panel-actions" id="resultPanelActions">
             <span id="statusPill" class="pill">未生成</span>
             <button class="result-action-btn result-action-primary" id="downloadBtn" type="button" disabled aria-disabled="true">下载 JSON</button>
-            <button class="result-action-btn result-action-secondary" id="copyNameBtn" type="button" disabled aria-disabled="true">复制文件名</button>
+            <button class="result-action-btn result-action-secondary" id="copyOutputBtn" type="button" disabled aria-disabled="true">复制输出</button>
           </div>
         </div>
         <div class="panel-body">
-          <div id="emptyResult" class="empty">生成后可下载 CPA 或 sub2api JSON 文件。</div>
+          <div id="emptyResult" class="empty">生成后可下载 CPA、sub2api 或 Cockpit JSON 文件。</div>
           <div id="resultBox" class="hidden">
+            <div class="stats" aria-label="导出统计">
+              <div class="stat"><span>账号数</span><strong id="statCount">0</strong></div>
+              <div class="stat"><span>格式</span><strong id="statFormat">-</strong></div>
+              <div class="stat"><span>跳过项</span><strong id="statSkipped">0</strong></div>
+            </div>
             <div class="summary" id="summary"></div>
             <div class="warnings" id="warnings"></div>
+            <div class="accounts-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>邮箱</th>
+                    <th>账号 ID</th>
+                    <th>套餐</th>
+                    <th>Token</th>
+                  </tr>
+                </thead>
+                <tbody id="accountTableBody"></tbody>
+              </table>
+            </div>
+            <label for="outputPreview">输出预览</label>
+            <textarea id="outputPreview" readonly spellcheck="false" placeholder="生成后的 JSON 会显示在这里"></textarea>
           </div>
         </div>
       </section>

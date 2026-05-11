@@ -28,6 +28,7 @@ with zipfile.ZipFile(wheel_path) as wheel_file:
 assert "chatgpt2cpa/templates/index.html" in wheel_names
 assert "chatgpt2cpa/static/app.js" in wheel_names
 assert "chatgpt2cpa/static/styles.css" in wheel_names
+assert "chatgpt2cpa/static/favicon.ico" in wheel_names
 
 with tarfile.open(sdist_path, "r:gz") as sdist_file:
     sdist_names = set(sdist_file.getnames())
@@ -35,6 +36,7 @@ with tarfile.open(sdist_path, "r:gz") as sdist_file:
 assert any(name.endswith("src/chatgpt2cpa/templates/index.html") for name in sdist_names)
 assert any(name.endswith("src/chatgpt2cpa/static/app.js") for name in sdist_names)
 assert any(name.endswith("src/chatgpt2cpa/static/styles.css") for name in sdist_names)
+assert any(name.endswith("src/chatgpt2cpa/static/favicon.ico") for name in sdist_names)
 PY
 
 python -m venv "$TMP_DIR/venv"
